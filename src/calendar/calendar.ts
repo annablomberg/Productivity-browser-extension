@@ -95,25 +95,36 @@ export async function loadEventColors(): Promise<CalendarColor[]> {
   }))
 }
 
-export async function saveSession(calendarId: string, activity: Activity, endTime: number, durationMs: number, sessionId: string) {
-  const startTime = endTime - durationMs
-  const event = {
-    id: sessionId,
-    summary: activity.name,
-    colorId: activity.colorId,
-    start: { dateTime: new Date(startTime).toISOString() },
-    end: { dateTime: new Date(endTime).toISOString() },
-    reminders: { useDefault: false },
-    extendedProperties: { private: { heartbloom: 'activity-session', activityType: activity.name, durationMs: String(durationMs) } },
-  }
-  try {
-    await request(`/calendars/${encodeURIComponent(calendarId)}/events`, { method: 'POST', body: JSON.stringify(event) }, true)
-  } catch (error) {
-    if (error instanceof Error && error.message === 'Calendar event already exists.') return
-    if (error instanceof CalendarRequestError && error.status === 404) {
-      throw new Error('This Google calendar is no longer available. Click Reconnect to create a new one.', { cause: error })
+export async function saveSession(
+  calendarId: string,
+  activity: Activity,
+  endTime: number,
+  durationMs: number,
+  sessionId: string,
+  intervals: { start: number; end: number }[] | null = null,
+) {
+  const spans = intervals?.filter(({ start, end }) => end > start) ?? []
+  // Older saved timers have no interval history, so retain their original event shape.
+  const sessions = spans.length > 0 ? spans : [{ start: endTime - durationMs, end: endTime }]
+  for (const [index, span] of sessions.entries()) {
+    const event = {
+      id: index === 0 ? sessionId : `${sessionId}${index.toString(32)}`,
+      summary: activity.name,
+      colorId: activity.colorId,
+      start: { dateTime: new Date(span.start).toISOString() },
+      end: { dateTime: new Date(span.end).toISOString() },
+      reminders: { useDefault: false },
+      extendedProperties: { private: { heartbloom: 'activity-session', activityType: activity.name, durationMs: String(span.end - span.start) } },
     }
-    throw error
+    try {
+      await request(`/calendars/${encodeURIComponent(calendarId)}/events`, { method: 'POST', body: JSON.stringify(event) }, true)
+    } catch (error) {
+      if (error instanceof Error && error.message === 'Calendar event already exists.') continue
+      if (error instanceof CalendarRequestError && error.status === 404) {
+        throw new Error('This Google calendar is no longer available. Click Reconnect to create a new one.', { cause: error })
+      }
+      throw error
+    }
   }
 }
 
@@ -125,12 +136,8 @@ type CalendarEvent = {
   extendedProperties?: { private?: { heartbloom?: string; activityType?: string } }
 }
 
-export async function todayTotals(calendarId: string, interactive = false): Promise<DailyTotal[]> {
-  const start = new Date()
-  start.setHours(0, 0, 0, 0)
-  const end = new Date(start)
-  end.setDate(end.getDate() + 1)
-  const totals = new Map<string, DailyTotal>()
+async function sessionEvents(calendarId: string, start: Date, end: Date, interactive: boolean): Promise<CalendarEvent[]> {
+  const events: CalendarEvent[] = []
   let pageToken: string | undefined
   do {
     const query = new URLSearchParams({ timeMin: start.toISOString(), timeMax: end.toISOString(), singleEvents: 'true', maxResults: '2500' })
@@ -140,17 +147,41 @@ export async function todayTotals(calendarId: string, interactive = false): Prom
       {},
       interactive,
     )
-    for (const event of page.items ?? []) {
-      if (event.extendedProperties?.private?.heartbloom !== 'activity-session') continue
-      const eventStart = Date.parse(event.start?.dateTime ?? '')
-      const eventEnd = Date.parse(event.end?.dateTime ?? '')
-      const duration = Math.max(0, Math.min(eventEnd, end.getTime()) - Math.max(eventStart, start.getTime()))
-      if (!Number.isFinite(duration) || duration === 0) continue
-      const name = event.extendedProperties.private.activityType ?? event.summary ?? 'Activity'
-      const previous = totals.get(name)
-      totals.set(name, { name, colorId: event.colorId ?? previous?.colorId ?? '1', milliseconds: (previous?.milliseconds ?? 0) + duration })
-    }
+    events.push(...(page.items ?? []).filter((event) => event.extendedProperties?.private?.heartbloom === 'activity-session'))
     pageToken = page.nextPageToken
   } while (pageToken)
+  return events
+}
+
+function overlapMilliseconds(event: CalendarEvent, start: Date, end: Date): number {
+  const eventStart = Date.parse(event.start?.dateTime ?? '')
+  const eventEnd = Date.parse(event.end?.dateTime ?? '')
+  if (!Number.isFinite(eventStart) || !Number.isFinite(eventEnd)) return 0
+  return Math.max(0, Math.min(eventEnd, end.getTime()) - Math.max(eventStart, start.getTime()))
+}
+
+export async function weeklyTotal(calendarId: string, interactive = false): Promise<number> {
+  const start = new Date()
+  start.setHours(0, 0, 0, 0)
+  start.setDate(start.getDate() - (start.getDay() + 6) % 7)
+  const end = new Date(start)
+  end.setDate(end.getDate() + 7)
+  const events = await sessionEvents(calendarId, start, end, interactive)
+  return events.reduce((total, event) => total + overlapMilliseconds(event, start, end), 0)
+}
+
+export async function todayTotals(calendarId: string, interactive = false): Promise<DailyTotal[]> {
+  const start = new Date()
+  start.setHours(0, 0, 0, 0)
+  const end = new Date(start)
+  end.setDate(end.getDate() + 1)
+  const totals = new Map<string, DailyTotal>()
+  for (const event of await sessionEvents(calendarId, start, end, interactive)) {
+    const duration = overlapMilliseconds(event, start, end)
+    if (duration === 0) continue
+    const name = event.extendedProperties?.private?.activityType ?? event.summary ?? 'Activity'
+    const previous = totals.get(name)
+    totals.set(name, { name, colorId: event.colorId ?? previous?.colorId ?? '1', milliseconds: (previous?.milliseconds ?? 0) + duration })
+  }
   return [...totals.values()].sort((a, b) => b.milliseconds - a.milliseconds)
 }

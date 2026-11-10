@@ -16,6 +16,8 @@ To block all of YouTube, turn on the separate **YouTube** switch directly below 
 
 The timer can save focused sessions to a separate **Activity Tracker** calendar. Each session uses the activity name and Google Calendar event color selected before Start. Stop saves the session, and the timer page lists today's time by activity from that calendar. Paused time is excluded from the event's duration. If saving fails, the timer is kept so Stop can be retried.
 
+The **Weekly tracker** sums this extension's saved activity events from local Monday through Sunday. It displays hours and minutes beneath the cat and saves your weekly hours goal in extension storage. Use Refresh to fetch the latest Calendar events. New sessions save each active stretch separately so paused time is excluded even across day and week boundaries.
+
 ## Vite template notes
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

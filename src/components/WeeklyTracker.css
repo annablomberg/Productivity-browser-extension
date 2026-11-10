@@ -1,0 +1,84 @@
+.weekly-tracker {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 440px;
+  margin-inline: auto;
+  padding: 20px;
+  border: 1px solid #e89eb8;
+  border-radius: 16px;
+  background: radial-gradient(circle at center, #e89eb8 0%, #ffdbe8 100%);
+  color: #272136;
+}
+
+.weekly-tracker .stopwatch__display {
+  max-width: 220px;
+  max-height: 80px;
+}
+
+.weekly-tracker__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.weekly-tracker__heading h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.weekly-tracker__heading button {
+  padding: 6px 10px;
+  font-size: 0.8rem;
+}
+
+.weekly-tracker__heading button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.weekly-tracker__unit {
+  font-size: 0.8rem;
+}
+
+.weekly-tracker__goal {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  max-width: 220px;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.weekly-tracker__goal-edit {
+  min-height: 38px;
+  padding: 7px;
+  background: white;
+  color: #272136;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.weekly-tracker__goal-edit:focus-visible {
+  outline: 2px solid #365844;
+  outline-offset: 2px;
+}
+
+.weekly-tracker__goal-edit[aria-invalid="true"] {
+  border-color: #8a253c;
+}
+
+.weekly-tracker__progress,
+.weekly-tracker__note,
+.weekly-tracker__error {
+  margin: 0;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.weekly-tracker__error { color: #8a253c; }
