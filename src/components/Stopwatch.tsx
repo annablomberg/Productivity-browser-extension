@@ -17,6 +17,7 @@ type Props = {
   activity: Activity
   calendarId: string | null
   onSessionChange: (activity: Activity | null) => void
+  onRunningChange: (isRunning: boolean) => void
   onSaved: () => void
   onMessage: (message: string) => void
 }
@@ -71,7 +72,7 @@ function formatTime(milliseconds: number) {
   return [hours, minutes, seconds].map((value) => String(value).padStart(2, '0')).join(':')
 }
 
-export function Stopwatch({ activity, calendarId, onSessionChange, onSaved, onMessage }: Props) {
+export function Stopwatch({ activity, calendarId, onSessionChange, onRunningChange, onSaved, onMessage }: Props) {
   const extensionStorage = typeof chrome !== 'undefined' ? chrome.storage : undefined
   const [timer, setTimer] = useState<TimerState>(initialState)
   const [ready, setReady] = useState(!extensionStorage)
@@ -110,6 +111,10 @@ export function Stopwatch({ activity, calendarId, onSessionChange, onSaved, onMe
     const interval = window.setInterval(() => setNow(Date.now()), 250)
     return () => window.clearInterval(interval)
   }, [timer.startedAt])
+
+  useEffect(() => {
+    if (ready) onRunningChange(timer.startedAt !== null)
+  }, [ready, timer.startedAt, onRunningChange])
 
   const save = async (next: TimerState) => {
     await extensionStorage?.local.set({ [storageKey]: next })

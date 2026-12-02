@@ -1,43 +1,61 @@
-import plantSvg from "../assets/pixel_plant_animated.svg";
-
-export function Plant() {
-  return <img src={plantSvg} alt="Animated plant" width={160} height={160} />;
-}
-
-
-/* import { useLayoutEffect, useRef } from "react";
-import plantSvg from "./assets/pixel_plant_animated.svg?raw";
+import { useLayoutEffect, useRef } from 'react'
+import plantSvg from '../assets/pixel_plant_animated.svg?raw'
 
 type PlantProps = {
-  health: number; // 0–100
-  size?: number;
-};
+  isRunning: boolean | null
+  size?: number
+}
 
-export function Plant({ health, size = 160 }: PlantProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
+const HEALTHY_TIME = 4.7
+const DEAD_TIME = 12.4
+const TRANSITION_MS = 1800
+
+export function Plant({ isRunning, size = 160 }: PlantProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const previousRunning = useRef<boolean | null>(null)
 
   useLayoutEffect(() => {
-    const svg = containerRef.current?.querySelector("svg");
-    if (!svg) return;
+    const svg = containerRef.current?.querySelector('svg')
+    if (!svg) return
 
-    const clampedHealth = Math.max(0, Math.min(100, health));
+    svg.pauseAnimations()
+    svg.style.width = '100%'
+    svg.style.height = '100%'
+    svg.style.display = 'block'
+    svg.setAttribute('aria-hidden', 'true')
 
-    // The supplied SVG is fully dead by 14 seconds.
-    // Avoid 16 seconds, where the animation loops back to life.
-    const time = (1 - clampedHealth / 100) * 14;
+    if (previousRunning.current === null) {
+      svg.setCurrentTime(isRunning ? HEALTHY_TIME : DEAD_TIME)
+      previousRunning.current = isRunning
+      return
+    }
 
-    svg.pauseAnimations();
-    svg.setCurrentTime(time);
+    if (isRunning === null || isRunning === previousRunning.current) return
+    previousRunning.current = isRunning
 
-    svg.style.width = "100%";
-    svg.style.height = "100%";
-  }, [health]);
+    const from = Math.max(HEALTHY_TIME, Math.min(DEAD_TIME, svg.getCurrentTime()))
+    const to = isRunning ? HEALTHY_TIME : DEAD_TIME
+    const duration = Math.abs(to - from) / (DEAD_TIME - HEALTHY_TIME) * TRANSITION_MS
+    if (duration === 0) return
+
+    const startedAt = performance.now()
+    let frame = 0
+    const animate = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / duration)
+      svg.setCurrentTime(from + (to - from) * progress)
+      if (progress < 1) frame = requestAnimationFrame(animate)
+    }
+    frame = requestAnimationFrame(animate)
+    return () => cancelAnimationFrame(frame)
+  }, [isRunning])
 
   return (
     <div
       ref={containerRef}
+      role="img"
+      aria-label={isRunning ? 'Healthy plant' : 'Dead plant'}
       style={{ width: size, height: size }}
       dangerouslySetInnerHTML={{ __html: plantSvg }}
     />
-  );
-} */
+  )
+}

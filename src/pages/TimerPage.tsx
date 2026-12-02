@@ -10,15 +10,17 @@ export function TimerPage() {
   const [calendarId, setCalendarId] = useState<string | null>(null)
   const [savedVersion, setSavedVersion] = useState(0)
   const [message, setMessage] = useState('')
+  const [isRunning, setIsRunning] = useState<boolean | null>(null)
 
   return (
     <section className="timer-page" aria-label="Productivity timer">
       <h1>Productivity timer</h1>
-      <Plant />
+      <Plant isRunning={isRunning} />
       <Stopwatch
         activity={activity}
         calendarId={calendarId}
         onSessionChange={setLockedActivity}
+        onRunningChange={setIsRunning}
         onSaved={() => setSavedVersion((version) => version + 1)}
         onMessage={setMessage}
       />
