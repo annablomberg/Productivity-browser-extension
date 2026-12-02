@@ -27,6 +27,11 @@
       "matches": ["https://www.youtube.com/*", "https://youtube.com/*", "https://m.youtube.com/*"],
       "js": ["youtube-shorts-blocker.js"],
       "run_at": "document_start"
+    },
+    {
+      "matches": ["https://www.google.com/*", "https://google.com/*", "https://www.google.se/*", "https://google.se/*"],
+      "js": ["google-ai-overview-blocker.js"],
+      "run_at": "document_start"
     }
   ],
   "web_accessible_resources": [

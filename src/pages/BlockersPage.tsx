@@ -1,4 +1,5 @@
 import { VinylAnimation } from '../components/VinylAnimation'
+import { GoogleAIOverviewBlocker } from '../components/GoogleAIOverviewBlocker'
 import { YouTubeBlocker } from '../components/YouTubeBlocker'
 import { YouTubeShortsBlocker } from '../components/YouTubeShortsBlocker'
 
@@ -11,6 +12,7 @@ export function BlockersPage() {
         <VinylAnimation />
         <YouTubeShortsBlocker />
         <YouTubeBlocker />
+        <GoogleAIOverviewBlocker />
       </div>
     </section>
   )
