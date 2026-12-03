@@ -14,9 +14,9 @@ To block all of YouTube, turn on the separate **YouTube** switch directly below 
 
 ## Google Calendar activity logging
 
-The timer can save focused sessions to a separate **Activity Tracker** calendar. Each session uses the activity name and Google Calendar event color selected before Start. Stop saves the session, and the timer page lists today's time by activity from that calendar. Paused time is excluded from the event's duration. If saving fails, the timer is kept so Stop can be retried.
+The timer saves each focused session as one event on a separate **Activity Tracker** calendar. The event spans the first start to the last active moment and uses the selected color. Its title shows the activity and focused time, such as **Studying subject 50 min **. If saving fails, the timer is kept so Stop can be retried.
 
-The **Weekly tracker** sums this extension's saved activity events from local Monday through Sunday. It displays hours and minutes beneath the cat and saves your weekly hours goal in extension storage. Use Refresh to fetch the latest Calendar events. New sessions save each active stretch separately so paused time is excluded even across day and week boundaries.
+The timer page shows today's focused time by activity. The **Weekly tracker** shows focused time from local Monday through Sunday beneath the cat and saves your weekly hours goal in extension storage. Both totals exclude paused time, including across day and week boundaries. Use Refresh to fetch the latest Calendar events.
 
 ## Vite template notes
 

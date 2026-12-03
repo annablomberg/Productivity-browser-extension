@@ -170,7 +170,7 @@ export function Stopwatch({ activity, calendarId, onSessionChange, onRunningChan
         startedAt: null,
         intervals: timer.intervals && timer.startedAt !== null
           ? [...timer.intervals, { start: timer.startedAt, end: endTime }]
-          : timer.intervals,
+          : timer.intervals ?? [{ start: endTime - durationMs, end: endTime }],
       }
       await save(stoppedTimer)
       await saveSession(calendarId, selectedActivity, endTime, durationMs, stoppedTimer.sessionId, stoppedTimer.intervals)
