@@ -1,17 +1,17 @@
 import { useRef, useLayoutEffect } from "react";
 import catSvg from "../assets/mochi_cat_animated.svg?raw"
 
-type CatState = 1 | 2 | 3;
+const moods = {
+  stress: "state-stress",
+  walk: "state-walk",
+  dance: "state-dance",
+} as const;
+
+const catMarkup = { __html: catSvg };
 
 type CatAnimationProps = {
-  state: CatState;
+  state: keyof typeof moods;
 };
-
-const moods = {
-  1: "state-stress",
-  2: "state-walk",
-  3: "state-dance",
-} as const;
 
 export function CatAnimation({ state }: CatAnimationProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -37,9 +37,10 @@ export function CatAnimation({ state }: CatAnimationProps) {
   return (
     <div
       className="centered-animation"
+      aria-hidden="true"
       ref={containerRef}
       style={{ width: 160, height: 160 }}
-      dangerouslySetInnerHTML={{ __html: catSvg }}
+      dangerouslySetInnerHTML={catMarkup}
     />
   );
 }

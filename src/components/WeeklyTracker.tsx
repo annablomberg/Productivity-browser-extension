@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { savedCalendarId, weeklyTotal } from '../calendar/calendar'
+import { CatAnimation } from './CatAnimation'
 import { SevenSegmentTime } from './SevenSegmentTime'
 import './WeeklyTracker.css'
 
@@ -22,7 +23,7 @@ export function WeeklyTracker() {
   const [goalHours, setGoalHours] = useState<number | null>(null)
   const [goalError, setGoalError] = useState('')
   const goalRef = useRef<HTMLDivElement>(null)
-  const [workedMs, setWorkedMs] = useState(0)
+  const [workedMs, setWorkedMs] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -43,7 +44,10 @@ export function WeeklyTracker() {
           setGoalHours(savedGoal)
           if (goalRef.current && document.activeElement !== goalRef.current) goalRef.current.textContent = String(savedGoal)
         }
-        if (id) setWorkedMs(await weeklyTotal(id))
+        if (id) {
+          const milliseconds = await weeklyTotal(id)
+          if (active) setWorkedMs(milliseconds)
+        }
       } catch (cause) {
         if (active) setError(`Could not load weekly time: ${cause instanceof Error ? cause.message : String(cause)}`)
       } finally {
@@ -84,43 +88,51 @@ export function WeeklyTracker() {
     }
   }
 
-  const percent = goalHours === null ? null : Math.round((workedMs / (goalHours * 3_600_000)) * 100)
+  const percent = goalHours === null || workedMs === null
+    ? null
+    : Math.floor((workedMs / (goalHours * 3_600_000)) * 100)
+  let catState: 'stress' | 'walk' | 'dance' = 'walk'
+  if (percent !== null && percent < 50) catState = 'stress'
+  if (percent !== null && percent >= 100) catState = 'dance'
 
   return (
-    <section className="weekly-tracker" aria-label="Weekly tracker">
-      <div className="weekly-tracker__heading">
-        <h2>This week · Mon–Sun</h2>
-        <button type="button" onClick={() => void refresh()} disabled={!calendarId || loading}>Refresh</button>
-      </div>
-      <SevenSegmentTime value={formatHours(workedMs)} label="Hours worked this week" />
-      <span className="weekly-tracker__unit">hours : minutes worked</span>
-      <div className="weekly-tracker__goal">
-        <span id="weekly-goal-label">Weekly goal (hours)</span>
-        <div
-          ref={goalRef}
-          className="weekly-tracker__goal-edit"
-          role="textbox"
-          aria-labelledby="weekly-goal-label"
-          aria-invalid={goalError !== ''}
-          aria-multiline="false"
-          contentEditable="plaintext-only"
-          suppressContentEditableWarning
-          spellCheck={false}
-          onInput={() => setGoalError('')}
-          onBlur={saveGoal}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault()
-              event.currentTarget.blur()
-            }
-          }}
-        />
-      </div>
-      {goalError && <p className="weekly-tracker__error" role="alert">{goalError}</p>}
-      {percent !== null && <p className="weekly-tracker__progress">{percent}% of your weekly goal</p>}
-      {!calendarId && !loading && <p className="weekly-tracker__note">Connect Google Calendar on the timer page to see your tracked hours.</p>}
-      {loading && <p className="weekly-tracker__note" role="status">Loading tracked hours…</p>}
-      {error && <p className="weekly-tracker__error" role="alert">{error}</p>}
-    </section>
+    <>
+      <CatAnimation state={catState} />
+      <section className="weekly-tracker" aria-label="Weekly tracker">
+        <div className="weekly-tracker__heading">
+          <h2>This week · Mon–Sun</h2>
+          <button type="button" onClick={() => void refresh()} disabled={!calendarId || loading}>Refresh</button>
+        </div>
+        <SevenSegmentTime value={formatHours(workedMs ?? 0)} label="Hours worked this week" />
+        <span className="weekly-tracker__unit">hours : minutes worked</span>
+        <div className="weekly-tracker__goal">
+          <span id="weekly-goal-label">Weekly goal (hours)</span>
+          <div
+            ref={goalRef}
+            className="weekly-tracker__goal-edit"
+            role="textbox"
+            aria-labelledby="weekly-goal-label"
+            aria-invalid={goalError !== ''}
+            aria-multiline="false"
+            contentEditable="plaintext-only"
+            suppressContentEditableWarning
+            spellCheck={false}
+            onInput={() => setGoalError('')}
+            onBlur={saveGoal}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                event.currentTarget.blur()
+              }
+            }}
+          />
+        </div>
+        {goalError && <p className="weekly-tracker__error" role="alert">{goalError}</p>}
+        {percent !== null && <p className="weekly-tracker__progress">{percent}% of your weekly goal</p>}
+        {!calendarId && !loading && <p className="weekly-tracker__note">Connect Google Calendar on the timer page to see your tracked hours.</p>}
+        {loading && <p className="weekly-tracker__note" role="status">Loading tracked hours…</p>}
+        {error && <p className="weekly-tracker__error" role="alert">{error}</p>}
+      </section>
+    </>
   )
 }
