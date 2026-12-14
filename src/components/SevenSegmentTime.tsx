@@ -1,4 +1,4 @@
-import './Stopwatch.css'
+import './SevenSegmentTime.css'
 
 const digitSegments: Record<string, string> = {
   '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg',
@@ -17,21 +17,21 @@ const segmentShapes: Record<string, string> = {
 
 export function SevenSegmentTime({ value, label }: { value: string; label: string }) {
   return (
-    <output className="stopwatch__display" aria-label={`${label}: ${value}`}>
-      <span className="stopwatch__digits" aria-hidden="true">
+    <output className="time-display" aria-label={`${label}: ${value}`}>
+      <span className="time-display__digits" aria-hidden="true">
         {[...value].map((character, index) =>
           character === ':' ? (
-            <svg key={index} className="stopwatch__colon" viewBox="0 0 18 108" focusable="false">
+            <svg key={index} className="time-display__colon" viewBox="0 0 18 108" focusable="false">
               <rect x="5" y="33" width="8" height="8" rx="1" />
               <rect x="5" y="69" width="8" height="8" rx="1" />
             </svg>
           ) : (
-            <svg key={index} className="stopwatch__digit" viewBox="-2 0 62 108" focusable="false">
+            <svg key={index} className="time-display__digit" viewBox="-2 0 62 108" focusable="false">
               {Object.entries(segmentShapes).map(([segment, points]) => (
                 <polygon key={segment} points={points} className={
                   digitSegments[character]?.includes(segment)
-                    ? 'stopwatch__segment stopwatch__segment--on'
-                    : 'stopwatch__segment'
+                    ? 'time-display__segment time-display__segment--on'
+                    : 'time-display__segment'
                 } />
               ))}
             </svg>

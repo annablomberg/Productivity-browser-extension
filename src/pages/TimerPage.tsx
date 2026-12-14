@@ -13,7 +13,7 @@ export function TimerPage() {
   const [isRunning, setIsRunning] = useState<boolean | null>(null)
 
   return (
-    <section className="timer-page" aria-label="Productivity timer">
+    <>
       <h1>Productivity timer</h1>
       <Plant isRunning={isRunning} />
       <Stopwatch
@@ -34,6 +34,6 @@ export function TimerPage() {
         message={message}
         onMessage={setMessage}
       />
-    </section>
+    </>
   )
 }

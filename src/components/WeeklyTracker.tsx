@@ -98,18 +98,18 @@ export function WeeklyTracker() {
   return (
     <>
       <CatAnimation state={catState} />
-      <section className="weekly-tracker" aria-label="Weekly tracker">
-        <div className="weekly-tracker__heading">
+      <section className="panel" aria-label="Weekly tracker">
+        <div className="panel-heading">
           <h2>This week · Mon–Sun</h2>
           <button type="button" onClick={() => void refresh()} disabled={!calendarId || loading}>Refresh</button>
         </div>
         <SevenSegmentTime value={formatHours(workedMs ?? 0)} label="Hours worked this week" />
-        <span className="weekly-tracker__unit">hours : minutes worked</span>
-        <div className="weekly-tracker__goal">
+        <span>hours : minutes worked</span>
+        <div className="field">
           <span id="weekly-goal-label">Weekly goal (hours)</span>
           <div
             ref={goalRef}
-            className="weekly-tracker__goal-edit"
+            className="field__control weekly-tracker__goal-edit"
             role="textbox"
             aria-labelledby="weekly-goal-label"
             aria-invalid={goalError !== ''}
@@ -128,9 +128,9 @@ export function WeeklyTracker() {
           />
         </div>
         {goalError && <p className="weekly-tracker__error" role="alert">{goalError}</p>}
-        {percent !== null && <p className="weekly-tracker__progress">{percent}% of your weekly goal</p>}
-        {!calendarId && !loading && <p className="weekly-tracker__note">Connect Google Calendar on the timer page to see your tracked hours.</p>}
-        {loading && <p className="weekly-tracker__note" role="status">Loading tracked hours…</p>}
+        {percent !== null && <p>{percent}% of your weekly goal</p>}
+        {!calendarId && !loading && <p>Connect Google Calendar on the timer page to see your tracked hours.</p>}
+        {loading && <p role="status">Loading tracked hours…</p>}
         {error && <p className="weekly-tracker__error" role="alert">{error}</p>}
       </section>
     </>

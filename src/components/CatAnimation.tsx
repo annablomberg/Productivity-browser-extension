@@ -20,9 +20,6 @@ export function CatAnimation({ state }: CatAnimationProps) {
     const svg = containerRef.current?.querySelector("svg");
     if (!svg) return;
 
-    svg.setAttribute("width", "160");
-    svg.setAttribute("height", "160");
-
     for (const id of Object.values(moods)) {
       const group = svg.querySelector<SVGGElement>(`#${id}`);
       if (!group) continue;
@@ -36,10 +33,9 @@ export function CatAnimation({ state }: CatAnimationProps) {
 
   return (
     <div
-      className="centered-animation"
+      className="page-illustration"
       aria-hidden="true"
       ref={containerRef}
-      style={{ width: 160, height: 160 }}
       dangerouslySetInnerHTML={catMarkup}
     />
   );

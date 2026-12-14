@@ -87,15 +87,16 @@ export function ActivityPicker({ value, onChange, disabled, calendarId, onCalend
   }
 
   return (
-    <section className="activity-panel" aria-label="Activity and Google Calendar">
-      <div className="activity-panel__connection">
+    <section className="panel" aria-label="Activity and Google Calendar">
+      <div className="control-row">
         <span>{calendarId ? 'Google Calendar connected' : 'Connect a dedicated Google Calendar to log sessions.'}</span>
         <button type="button" onClick={() => void connect()} disabled={connecting}>{calendarId ? 'Reconnect' : 'Connect Google Calendar'}</button>
       </div>
-      <div className="activity-picker">
-        <label>
+      <div className="control-row activity-picker">
+        <label className="field">
           Activity type
           <input
+            className="field__control"
             type="text"
             value={value.name}
             onChange={(event) => changeActivity({ ...value, name: event.target.value })}
@@ -104,19 +105,26 @@ export function ActivityPicker({ value, onChange, disabled, calendarId, onCalend
             disabled={disabled}
           />
         </label>
-        <label>
+        <label className="field">
           Google Calendar color
-          <select value={value.colorId} onChange={(event) => changeActivity({ ...value, colorId: event.target.value })} disabled={disabled}>
-            {colors.map((color) => <option key={color.id} value={color.id}>{color.name}</option>)}
-          </select>
+          <span className="activity-picker__color">
+            <select
+              className="field__control"
+              value={value.colorId}
+              onChange={(event) => changeActivity({ ...value, colorId: event.target.value })}
+              disabled={disabled}
+            >
+              {colors.map((color) => <option key={color.id} value={color.id}>{color.name}</option>)}
+            </select>
+            <span className="activity-picker__swatch" style={{ backgroundColor: colors.find((color) => color.id === value.colorId)?.hex }} aria-hidden="true" />
+          </span>
         </label>
-        <span className="activity-picker__swatch" style={{ backgroundColor: colors.find((color) => color.id === value.colorId)?.hex }} aria-hidden="true" />
       </div>
-      {disabled && <p className="activity-panel__hint">This activity is locked until you stop and save the session.</p>}
-      {message && <p className="activity-panel__message" role="status">{message}</p>}
+      {disabled && <p>This activity is locked until you stop and save the session.</p>}
+      {message && <p role="status">{message}</p>}
       {calendarId && (
-        <div className="activity-panel__totals">
-          <div className="activity-panel__totals-heading">
+        <div className="panel-section activity-panel__totals">
+          <div className="panel-heading">
             <h2>Today’s activities</h2>
             <button type="button" onClick={() => void refresh()}>Refresh</button>
           </div>

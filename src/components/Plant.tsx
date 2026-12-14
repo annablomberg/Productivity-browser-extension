@@ -3,14 +3,13 @@ import plantSvg from '../assets/pixel_plant_animated.svg?raw'
 
 type PlantProps = {
   isRunning: boolean | null
-  size?: number
 }
 
 const HEALTHY_TIME = 4.7
 const DEAD_TIME = 12.4
 const TRANSITION_MS = 1800
 
-export function Plant({ isRunning, size = 160 }: PlantProps) {
+export function Plant({ isRunning }: PlantProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const previousRunning = useRef<boolean | null>(null)
 
@@ -19,9 +18,6 @@ export function Plant({ isRunning, size = 160 }: PlantProps) {
     if (!svg) return
 
     svg.pauseAnimations()
-    svg.style.width = '100%'
-    svg.style.height = '100%'
-    svg.style.display = 'block'
     svg.setAttribute('aria-hidden', 'true')
 
     if (previousRunning.current === null) {
@@ -54,7 +50,7 @@ export function Plant({ isRunning, size = 160 }: PlantProps) {
       ref={containerRef}
       role="img"
       aria-label={isRunning ? 'Healthy plant' : 'Dead plant'}
-      style={{ width: size, height: size }}
+      className="page-illustration"
       dangerouslySetInnerHTML={{ __html: plantSvg }}
     />
   )

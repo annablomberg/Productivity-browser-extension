@@ -1,0 +1,46 @@
+.time-display {
+  --led-color: #f07f91;
+  --led-border: #c84e74;
+  --led-glow: #f07f91;
+  display: block;
+  width: min(100%, 440px);
+}
+
+.time-display__digits {
+  /* Size both clocks for HH:MM:SS. Each colon uses 0.3 of a digit. */
+  --digit-gap: clamp(2px, 0.8vw, 6px);
+  --digit-width: calc((100% - 7 * var(--digit-gap)) / 6.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--digit-gap);
+}
+
+.time-display__digit,
+.time-display__colon {
+  flex: 0 1 var(--digit-width);
+  min-width: 0;
+  height: auto;
+  overflow: visible;
+}
+
+.time-display__colon {
+  flex-basis: calc(0.3 * var(--digit-width));
+}
+
+.time-display__colon,
+.time-display__segment {
+  fill: var(--led-color);
+}
+
+.time-display__segment {
+  opacity: 0;
+}
+
+.time-display__colon,
+.time-display__segment--on {
+  opacity: 1;
+  stroke: var(--led-border);
+  stroke-width: 2px;
+  filter: drop-shadow(0 0 2px var(--led-glow)) drop-shadow(0 0 10px var(--led-glow));
+}

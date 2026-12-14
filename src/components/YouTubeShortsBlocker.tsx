@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import './YouTubeShortsBlocker.css'
+import { BlockerSetting } from './BlockerSetting'
 
 declare const chrome: {
   storage: {
@@ -67,30 +67,16 @@ export function YouTubeShortsBlocker() {
   }
 
   return (
-    <section className="shorts-blocker" aria-labelledby="shorts-blocker-title">
-      <div className="shorts-blocker__details">
-        <h2 id="shorts-blocker-title">YouTube Shorts</h2>
-        <p>Hide Shorts links on YouTube and redirect Shorts pages to the YouTube home page.</p>
-      </div>
-      <label className="shorts-blocker__control">
-        <span className="shorts-blocker__switch">
-          <input
-            type="checkbox"
-            role="switch"
-            aria-label="Block YouTube Shorts"
-            checked={blocked}
-            disabled={!available || loading || saving}
-            onChange={(event) => void changeBlocked(event.target.checked)}
-            aria-describedby="shorts-blocker-status"
-          />
-          <span className="shorts-blocker__track" aria-hidden="true" />
-        </span>
-        <span id="shorts-blocker-status" className="shorts-blocker__status">
-          {loading && available ? 'Loading' : blocked ? 'On' : 'Off'}
-        </span>
-      </label>
-      {!available && <p className="shorts-blocker__message">Load the Chrome extension to use this switch.</p>}
-      {error && <p className="shorts-blocker__message" role="alert">{error}</p>}
-    </section>
+    <BlockerSetting
+      title="YouTube Shorts"
+      description="Hide Shorts links on YouTube and redirect Shorts pages to the YouTube home page."
+      label="Block YouTube Shorts"
+      available={available}
+      loading={loading}
+      saving={saving}
+      blocked={blocked}
+      error={error}
+      onChange={changeBlocked}
+    />
   )
 }

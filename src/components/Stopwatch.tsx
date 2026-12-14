@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { saveSession, type Activity } from '../calendar/calendar'
 import { SevenSegmentTime } from './SevenSegmentTime'
-import './Stopwatch.css'
 
 type ActiveInterval = { start: number; end: number }
 
@@ -185,9 +184,9 @@ export function Stopwatch({ activity, calendarId, onSessionChange, onRunningChan
   }
 
   return (
-    <section className="stopwatch" aria-label="Activity timer">
+    <section className="panel" aria-label="Activity timer">
       <SevenSegmentTime value={formatTime(elapsedTime(timer, now))} label="Elapsed time" />
-      <div className="stopwatch__controls">
+      <div className="control-row">
         <button type="button" onClick={() => void start()} disabled={!ready || busy || timer.startedAt !== null}>Start</button>
         <button type="button" onClick={() => void pause()} disabled={!ready || busy || timer.startedAt === null}>Pause</button>
         <button type="button" onClick={() => void stop()} disabled={!ready || busy || elapsedTime(timer, now) === 0}>Stop and save</button>

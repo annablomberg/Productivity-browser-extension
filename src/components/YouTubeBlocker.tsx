@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import './YouTubeShortsBlocker.css'
+import { BlockerSetting } from './BlockerSetting'
 
 type DynamicRule = {
   id: number
@@ -112,30 +112,16 @@ export function YouTubeBlocker() {
   }
 
   return (
-    <section className="shorts-blocker" aria-labelledby="youtube-blocker-title">
-      <div className="shorts-blocker__details">
-        <h2 id="youtube-blocker-title">YouTube</h2>
-        <p>Block the entire YouTube site, after turning off just open a new Youtube tab</p>
-      </div>
-      <label className="shorts-blocker__control">
-        <span className="shorts-blocker__switch">
-          <input
-            type="checkbox"
-            role="switch"
-            aria-label="Block YouTube"
-            aria-describedby="youtube-blocker-status"
-            checked={blocked}
-            disabled={!available || loading || saving}
-            onChange={(event) => void changeBlocked(event.target.checked)}
-          />
-          <span className="shorts-blocker__track" aria-hidden="true" />
-        </span>
-        <span id="youtube-blocker-status" className="shorts-blocker__status">
-          {loading && available ? 'Loading' : blocked ? 'On' : 'Off'}
-        </span>
-      </label>
-      {!available && <p className="shorts-blocker__message">Load the Chrome extension to use this switch.</p>}
-      {error && <p className="shorts-blocker__message" role="alert">{error}</p>}
-    </section>
+    <BlockerSetting
+      title="YouTube"
+      description="Block the entire YouTube site, after turning off just open a new Youtube tab"
+      label="Block YouTube"
+      available={available}
+      loading={loading}
+      saving={saving}
+      blocked={blocked}
+      error={error}
+      onChange={changeBlocked}
+    />
   )
 }
