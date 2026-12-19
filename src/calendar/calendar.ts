@@ -1,4 +1,4 @@
-import { accessToken, authorizeCalendar, invalidateAccessToken } from './googleAuth'
+import { accessToken, invalidateAccessToken } from './googleAuth.ts'
 
 export type Activity = { name: string; colorId: string }
 export type CalendarColor = { id: string; name: string; hex: string }
@@ -28,13 +28,15 @@ const api = 'https://www.googleapis.com/calendar/v3'
 const propertyValueLimit = 1024
 const intervalDataLimit = 30_000
 
-class CalendarRequestError extends Error {
+export class CalendarRequestError extends Error {
   status: number
+  reason?: string
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, reason?: string) {
     super(message)
     this.name = 'CalendarRequestError'
     this.status = status
+    this.reason = reason
   }
 }
 
@@ -47,22 +49,24 @@ declare const chrome: {
   }
 }
 
-async function request<T>(path: string, options: RequestInit = {}, interactive = false): Promise<T> {
-  let credential = await accessToken(interactive)
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  let credential = await accessToken()
   let response: Response
   const send = (credential: string) => fetch(`${api}${path}`, {
     ...options,
+    signal: AbortSignal.timeout(20000),
     headers: { Authorization: `Bearer ${credential}`, 'Content-Type': 'application/json', ...options.headers },
   })
   response = await send(credential)
   if (response.status === 401) {
     await invalidateAccessToken(credential)
-    credential = await accessToken(interactive)
+    credential = await accessToken()
     response = await send(credential)
+    if (response.status === 401) await invalidateAccessToken(credential)
   }
   if (!response.ok) {
-    const body = await response.json().catch(() => null) as { error?: { message?: string } } | null
-    throw new CalendarRequestError(response.status, body?.error?.message ?? `Google Calendar request failed (${response.status}).`)
+    const body = await response.json().catch(() => null) as { error?: { message?: string; errors?: { reason?: string }[] } } | null
+    throw new CalendarRequestError(response.status, body?.error?.message ?? `Google Calendar request failed (${response.status}).`, body?.error?.errors?.[0]?.reason)
   }
   return response.json() as Promise<T>
 }
@@ -73,21 +77,19 @@ export async function savedCalendarId(): Promise<string | null> {
   return typeof stored[calendarKey] === 'string' ? stored[calendarKey] : null
 }
 
-export async function connectCalendar(): Promise<string> {
-  await authorizeCalendar()
+export async function connectCalendar(chooseAccount = false): Promise<string> {
   const existing = await savedCalendarId()
+  await accessToken(true, chooseAccount || !existing)
   if (existing) {
-    try {
-      await request(`/calendars/${encodeURIComponent(existing)}`, {}, true)
-      return existing
-    } catch (error) {
-      if (!(error instanceof CalendarRequestError) || error.status !== 404) throw error
-    }
+    // A different Google account can also produce a 404. Never redirect queued
+    // sessions to a new calendar just because the original is inaccessible.
+    await request(`/calendars/${encodeURIComponent(existing)}`)
+    return existing
   }
   const calendar = await request<{ id: string }>('/calendars', {
     method: 'POST',
     body: JSON.stringify({ summary: 'Heartbloom Activity Tracker', description: 'Focused activity sessions logged by Heartbloom.' }),
-  }, true)
+  })
   await chrome.storage.local.set({ [calendarKey]: calendar.id })
   return calendar.id
 }
@@ -132,13 +134,10 @@ export async function saveSession(
   const insert = async (id: string, event: ReturnType<typeof sessionEvent>) => {
     const body = JSON.stringify({ ...event, id, colorId: activity.colorId, reminders: { useDefault: false } })
     try {
-      await request(eventsPath, { method: 'POST', body }, true)
+      await request(eventsPath, { method: 'POST', body })
       return true
     } catch (error) {
       if (error instanceof CalendarRequestError && error.status === 409) return false
-      if (error instanceof CalendarRequestError && error.status === 404) {
-        throw new Error('This Google calendar is no longer available. Click Reconnect to create a new one.', { cause: error })
-      }
       throw error
     }
   }
@@ -148,7 +147,7 @@ export async function saveSession(
   if (created || spans.length === 1) return
 
   const eventPath = `${eventsPath}/${encodeURIComponent(sessionId)}`
-  const existing = await request<CalendarEvent>(eventPath, {}, true)
+  const existing = await request<CalendarEvent>(eventPath, {})
   const savedProperties = existing.extendedProperties?.private
   if (savedProperties?.activeIntervals !== undefined) {
     // The timer may have resumed after Google saved an event but the save response was lost.
@@ -157,7 +156,7 @@ export async function saveSession(
         method: 'PATCH',
         headers: existing.etag ? { 'If-Match': existing.etag } : undefined,
         body: JSON.stringify(event),
-      }, true)
+      })
     }
     return
   }
@@ -176,7 +175,7 @@ function formatFocusedTime(milliseconds: number): string {
 function serializeIntervals(spans: ActiveInterval[]): Record<string, string> {
   const serialized = JSON.stringify(spans)
   if (serialized.length > intervalDataLimit) {
-    throw new Error('This session has too many pauses for one Google Calendar event.')
+    throw new RangeError('This session has too many pauses for one Google Calendar event.')
   }
  
   const properties: Record<string, string> = {}
@@ -189,6 +188,7 @@ function serializeIntervals(spans: ActiveInterval[]): Record<string, string> {
 }
 
 type CalendarEvent = {
+  id?: string
   etag?: string
   summary?: string
   colorId?: string
@@ -197,7 +197,7 @@ type CalendarEvent = {
   extendedProperties?: { private?: Record<string, string | undefined> }
 }
 
-async function sessionEvents(calendarId: string, start: Date, end: Date, interactive: boolean): Promise<CalendarEvent[]> {
+async function sessionEvents(calendarId: string, start: Date, end: Date): Promise<CalendarEvent[]> {
   const events: CalendarEvent[] = []
   let pageToken: string | undefined
   do {
@@ -205,8 +205,6 @@ async function sessionEvents(calendarId: string, start: Date, end: Date, interac
     if (pageToken) query.set('pageToken', pageToken)
     const page = await request<{ items?: CalendarEvent[]; nextPageToken?: string }>(
       `/calendars/${encodeURIComponent(calendarId)}/events?${query}`,
-      {},
-      interactive,
     )
     events.push(...(page.items ?? []).filter((event) => event.extendedProperties?.private?.heartbloom === 'activity-session'))
     pageToken = page.nextPageToken
@@ -214,31 +212,26 @@ async function sessionEvents(calendarId: string, start: Date, end: Date, interac
   return events
 }
 
-function overlapMilliseconds(event: CalendarEvent, start: Date, end: Date): number {
+export type LoggedSession = Activity & { id: string; intervals: ActiveInterval[] }
+
+function eventIntervals(event: CalendarEvent): ActiveInterval[] {
   const properties = event.extendedProperties?.private
   let serialized = properties?.activeIntervals
   if (serialized === undefined) {
-    const eventStart = Date.parse(event.start?.dateTime ?? '')
-    const eventEnd = Date.parse(event.end?.dateTime ?? '')
-    if (!Number.isFinite(eventStart) || !Number.isFinite(eventEnd)) return 0
-    return Math.max(0, Math.min(eventEnd, end.getTime()) - Math.max(eventStart, start.getTime()))
+    const start = Date.parse(event.start?.dateTime ?? '')
+    const end = Date.parse(event.end?.dateTime ?? '')
+    return end > start ? [{ start, end }] : []
   }
-
   for (let index = 1; properties?.[`activeIntervals${index}`] !== undefined; index += 1) {
     serialized += properties[`activeIntervals${index}`]
   }
   const parsed: unknown = JSON.parse(serialized)
-  if (!Array.isArray(parsed)) return 0
-  const windowStart = start.getTime()
-  const windowEnd = end.getTime()
-  return parsed.reduce((total: number, span: Partial<ActiveInterval> | null) => {
-    if (typeof span?.start !== 'number' || typeof span.end !== 'number') return total
-    return total + Math.max(0, Math.min(span.end, windowEnd) - Math.max(span.start, windowStart))
-  }, 0)
+  if (!Array.isArray(parsed)) return []
+  return parsed.filter((span) => Number.isFinite(span?.start) && Number.isFinite(span?.end) && span.end > span.start)
 }
 
-export async function activityTotals(calendarId: string, interactive = false) {
-  const today = new Date()
+export function timeWindow(now = new Date()) {
+  const today = new Date(now)
   today.setHours(0, 0, 0, 0)
   const tomorrow = new Date(today)
   tomorrow.setDate(today.getDate() + 1)
@@ -246,17 +239,30 @@ export async function activityTotals(calendarId: string, interactive = false) {
   start.setDate(start.getDate() - (start.getDay() + 6) % 7)
   const end = new Date(start)
   end.setDate(end.getDate() + 7)
+  return { start, end, today, tomorrow }
+}
 
+export async function weeklySessions(calendarId: string, range: ReturnType<typeof timeWindow>): Promise<LoggedSession[]> {
+  const events = await sessionEvents(calendarId, range.start, range.end)
+  return events.map((event) => ({
+    id: event.id ?? '',
+    name: event.extendedProperties?.private?.activityType?.trim() || event.summary?.trim() || 'Activity',
+    colorId: event.colorId ?? '1',
+    intervals: eventIntervals(event),
+  }))
+}
+
+export function activityTotals(sessions: LoggedSession[], now = new Date()) {
+  const { start, end, today, tomorrow } = timeWindow(now)
   const totals = new Map<string, ActivityTotal>()
-  for (const event of await sessionEvents(calendarId, start, end, interactive)) {
-    const weekMs = overlapMilliseconds(event, start, end)
-    if (!weekMs) continue
-    const name = event.extendedProperties?.private?.activityType?.trim() || event.summary?.trim() || 'Activity'
+  for (const { name, colorId, intervals } of sessions) {
     const key = activityKey(name)
-    const total = totals.get(key) ?? { name, colorId: event.colorId ?? '1', weekMs: 0, todayMs: 0 }
-    total.weekMs += weekMs
-    total.todayMs += overlapMilliseconds(event, today, tomorrow)
-    totals.set(key, total)
+    const total = totals.get(key) ?? { name, colorId, weekMs: 0, todayMs: 0 }
+    for (const span of intervals) {
+      total.weekMs += Math.max(0, Math.min(span.end, +end) - Math.max(span.start, +start))
+      total.todayMs += Math.max(0, Math.min(span.end, +tomorrow) - Math.max(span.start, +today))
+    }
+    if (total.weekMs > 0) totals.set(key, total)
   }
   return totals
 }

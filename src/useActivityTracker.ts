@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { activityKey, activityTotals, savedCalendarId, type Activity, type ActivityTotal } from './calendar/calendar'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { activityKey, type Activity } from './calendar/calendar'
+import { calendarSync } from './calendar/sync'
 
 type Preset = Activity & { goalHours?: number }
 type Library = { presets: Preset[]; selected: string; hidden: string[] }
@@ -30,44 +31,20 @@ async function loadLibrary(): Promise<Library> {
 
 export function useActivityTracker() {
   const [library, setLibrary] = useState<Library | null>(null)
-  const [calendarId, setCalendarId] = useState<string | null>(null)
-  const [totals, setTotals] = useState<Map<string, ActivityTotal> | null>(null)
-  const [loading, setLoading] = useState(true)
+  const sync = useSyncExternalStore(calendarSync.subscribe, calendarSync.getSnapshot)
+  const { totals } = sync
   const [error, setError] = useState('')
   const [saveError, setSaveError] = useState('')
-  const [request, setRequest] = useState({ interactive: false })
 
   useEffect(() => {
     let active = true
-    Promise.all([loadLibrary(), savedCalendarId()]).then(([saved, id]) => {
-      if (!active) return
-      setLibrary(saved)
-      setCalendarId(id)
-      if (!id) setLoading(false)
+    loadLibrary().then((saved) => {
+      if (active) setLibrary(saved)
     }).catch(() => {
-      if (!active) return
-      setError('Reopen the extension to load your activities.')
-      setLoading(false)
+      if (active) setError('Reopen the extension to load your activities.')
     })
     return () => { active = false }
   }, [])
-
-  useEffect(() => {
-    if (!calendarId) return
-    let active = true
-    activityTotals(calendarId, request.interactive).then((result) => {
-      if (active) setTotals(result)
-    }).catch(() => {
-      if (active) setError('Refresh to try loading your hours again.')
-    }).finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [calendarId, request])
-
-  function refresh(interactive = false) {
-    setLoading(true)
-    setError('')
-    setRequest({ interactive })
-  }
 
   // Include older free-text sessions until the user explicitly removes them.
   const { presets, selected, hidden } = library ?? emptyLibrary
@@ -111,10 +88,11 @@ export function useActivityTracker() {
     activities, selected: activities.find((item) => item.name === selected),
     ready: library !== null, add, remove, update,
     select: (name: string) => void save({ presets: activities, selected: name, hidden }),
-    calendarId, connect: (id: string) => {
-      setCalendarId(id)
-      refresh()
-    },
-    totals, refresh, loading, error: saveError || error,
+    ...sync,
+    loading: sync.status === 'starting' || sync.status === 'syncing',
+    connect: calendarSync.connect,
+    refresh: calendarSync.refresh,
+    finish: calendarSync.finish,
+    error: saveError || error,
   }
 }

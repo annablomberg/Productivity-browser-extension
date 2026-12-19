@@ -63,25 +63,7 @@
   font-weight: 600;
 }
 
-.activity-calendar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--muted-text);
-  font-size: 0.81rem;
-}
-
-.activity-calendar button {
-  margin-inline: auto;
-}
-
-.activity-calendar span {
-  flex: 1 1 172px;
-}
-
-.activity-panel__totals .panel-heading {
+.activity-panel__totals h2 {
   margin-bottom: 8px;
 }
 

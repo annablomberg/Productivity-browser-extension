@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
-import { saveSession, type Activity } from '../calendar/calendar'
+import type { ActiveInterval, Activity } from '../calendar/calendar'
+import type { PendingSession } from '../calendar/sync'
 import { SevenSegmentTime } from './SevenSegmentTime'
-
-type ActiveInterval = { start: number; end: number }
 
 type TimerState = {
   accumulatedMs: number
@@ -17,7 +16,7 @@ type Props = {
   calendarId: string | null
   onSessionChange: (activity: Activity | null) => void
   onRunningChange: (isRunning: boolean) => void
-  onSaved: () => void
+  onFinish: (session: PendingSession, reset: Record<string, unknown>) => Promise<void>
   onMessage: (message: string) => void
 }
 
@@ -71,7 +70,7 @@ function formatTime(milliseconds: number) {
   return [hours, minutes, seconds].map((value) => String(value).padStart(2, '0')).join(':')
 }
 
-export function Stopwatch({ activity, calendarId, onSessionChange, onRunningChange, onSaved, onMessage }: Props) {
+export function Stopwatch({ activity, calendarId, onSessionChange, onRunningChange, onFinish, onMessage }: Props) {
   const extensionStorage = typeof chrome !== 'undefined' ? chrome.storage : undefined
   const [timer, setTimer] = useState<TimerState>(initialState)
   const [ready, setReady] = useState(!extensionStorage)
@@ -159,25 +158,26 @@ export function Stopwatch({ activity, calendarId, onSessionChange, onRunningChan
     const selectedActivity = timer.activity ?? { name: activity.name.trim(), colorId: activity.colorId }
     if (!calendarId || !selectedActivity.name) { onMessage('Connect Google Calendar and select an activity before stopping.'); return }
     setBusy(true)
-    onMessage('Saving session to Google Calendar…')
+    onMessage('')
+    const intervals = [...(timer.intervals ?? [])]
+    if (timer.intervals && timer.startedAt !== null) intervals.push({ start: timer.startedAt, end: endTime })
+    if (!intervals.length) intervals.push({ start: endTime - durationMs, end: endTime })
+    const session = {
+      ...selectedActivity,
+      id: timer.sessionId ?? crypto.randomUUID().replaceAll('-', ''),
+      endTime, durationMs, intervals,
+    }
     try {
-      const stoppedTimer = {
-        ...timer,
-        activity: selectedActivity,
-        sessionId: timer.sessionId ?? crypto.randomUUID().replaceAll('-', ''),
-        accumulatedMs: durationMs,
-        startedAt: null,
-        intervals: timer.intervals && timer.startedAt !== null
-          ? [...timer.intervals, { start: timer.startedAt, end: endTime }]
-          : timer.intervals ?? [{ start: endTime - durationMs, end: endTime }],
-      }
-      await save(stoppedTimer)
-      await saveSession(calendarId, selectedActivity, endTime, durationMs, stoppedTimer.sessionId, stoppedTimer.intervals)
-      await save(initialState)
-      onSaved()
-      onMessage(`Saved ${selectedActivity.name} to Google Calendar.`)
+      await onFinish(session, { [storageKey]: initialState })
+      setTimer(initialState)
+      onSessionChange(null)
+      setNow(endTime)
     } catch {
-      onMessage('Session not saved. Choose Stop and save to retry.')
+      const stopped = { accumulatedMs: durationMs, startedAt: null, activity: selectedActivity, sessionId: session.id, intervals }
+      setTimer(stopped)
+      onSessionChange(selectedActivity)
+      await extensionStorage?.local.set({ [storageKey]: stopped }).catch(() => undefined)
+      onMessage('Couldn’t save locally. Keep this window open and try Stop and save again.')
     } finally {
       setBusy(false)
     }

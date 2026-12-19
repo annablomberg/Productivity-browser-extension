@@ -1,0 +1,45 @@
+.calendar-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--muted-text);
+  font-size: 0.81rem;
+}
+
+.calendar-status [role="status"] {
+  flex: 1 1 170px;
+}
+
+.calendar-status__dot {
+  display: inline-block;
+  vertical-align: 1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 7px;
+  background: #985512;
+}
+
+.calendar-status[data-status="connected"] .calendar-status__dot {
+  background: #226246;
+}
+
+.calendar-status:is([data-status="auth"], [data-status="missing"], [data-status="blocked"]) .calendar-status__dot {
+  background: var(--danger);
+}
+
+.calendar-status__detail {
+  display: block;
+  margin-left: 15px;
+}
+
+.calendar-status button {
+  margin-inline: auto;
+}
+
+.calendar-status__refresh {
+  min-height: 34px;
+  width: 34px;
+  padding: 6px;
+}

@@ -1,3 +1,5 @@
+export class AuthorizationRequired extends Error {}
+
 const scope = 'https://www.googleapis.com/auth/calendar.app.created'
 const tokenKey = 'heartbloomWebAccessToken'
 
@@ -8,7 +10,7 @@ declare const chrome: {
     getAuthToken: (options: { interactive: boolean }) => Promise<{ token?: string } | string>
     removeCachedAuthToken: (options: { token: string }) => Promise<void>
     getRedirectURL: (path?: string) => string
-    launchWebAuthFlow: (options: { url: string; interactive: boolean }) => Promise<string | undefined>
+    launchWebAuthFlow: (options: { url: string; interactive: boolean; abortOnLoadForNonInteractive?: boolean; timeoutMsForNonInteractive?: number }) => Promise<string | undefined>
   }
   runtime: {
     getManifest: () => { oauth2?: { client_id?: string } }
@@ -33,6 +35,10 @@ function webClientId(): Promise<string | null> {
         const id = config.web_client_id?.trim()
         return id && !id.includes('YOUR_') ? id : null
       })
+      .catch((error) => {
+        webClientIdPromise = undefined
+        throw error
+      })
   }
   return webClientIdPromise
 }
@@ -52,9 +58,9 @@ function isCachedToken(value: unknown, clientId: string): value is CachedToken {
     typeof cached.expiresAt === 'number' && cached.expiresAt > Date.now() + 60_000
 }
 
-async function webAccessToken(clientId: string, interactive: boolean): Promise<string> {
+async function webAccessToken(clientId: string, interactive: boolean, chooseAccount: boolean): Promise<string> {
   const items = await chrome.storage.session.get(tokenKey)
-  if (isCachedToken(items[tokenKey], clientId)) return items[tokenKey].token
+  if (!interactive && isCachedToken(items[tokenKey], clientId)) return items[tokenKey].token
 
   const redirectUri = chrome.identity.getRedirectURL('oauth2')
   const state = crypto.randomUUID()
@@ -64,10 +70,15 @@ async function webAccessToken(clientId: string, interactive: boolean): Promise<s
   authUrl.searchParams.set('response_type', 'token')
   authUrl.searchParams.set('scope', scope)
   authUrl.searchParams.set('state', state)
-  if (interactive) authUrl.searchParams.set('prompt', 'select_account')
+  if (!interactive) authUrl.searchParams.set('prompt', 'none')
+  else if (chooseAccount) authUrl.searchParams.set('prompt', 'select_account')
 
-  const responseUrl = await chrome.identity.launchWebAuthFlow({ url: authUrl.toString(), interactive })
-  if (!responseUrl) throw new Error('Google Calendar authorization did not return a response.')
+  const responseUrl = await chrome.identity.launchWebAuthFlow({
+    url: authUrl.toString(),
+    interactive,
+    ...(!interactive && { abortOnLoadForNonInteractive: false, timeoutMsForNonInteractive: 10000 }),
+  })
+  if (!responseUrl) throw new AuthorizationRequired('Google sign-in required.')
   const callback = new URL(responseUrl)
   if (`${callback.origin}${callback.pathname}` !== redirectUri) {
     throw new Error('Google Calendar authorization returned an unexpected redirect URL.')
@@ -77,7 +88,9 @@ async function webAccessToken(clientId: string, interactive: boolean): Promise<s
     throw new Error('Google Calendar authorization returned an invalid state.')
   }
   if (result.has('error')) {
-    throw new Error(`Google Calendar authorization failed: ${result.get('error_description') ?? result.get('error')}`)
+    const code = result.get('error')
+    if (code === 'temporarily_unavailable' || code === 'server_error') throw new Error(code)
+    throw new AuthorizationRequired('Google Calendar needs permission.')
   }
   const value = result.get('access_token')
   const expiresIn = Number(result.get('expires_in'))
@@ -88,12 +101,12 @@ async function webAccessToken(clientId: string, interactive: boolean): Promise<s
   return value
 }
 
-export async function accessToken(interactive: boolean): Promise<string> {
+async function getToken(interactive: boolean, chooseAccount: boolean): Promise<string> {
   if (typeof chrome === 'undefined' || !chrome.identity) {
     throw new Error('Google Calendar is available in the installed extension.')
   }
   const clientId = await webClientId()
-  if (clientId) return webAccessToken(clientId, interactive)
+  if (clientId) return webAccessToken(clientId, interactive, chooseAccount)
 
   extensionClientId()
   let result: { token?: string } | string
@@ -106,16 +119,22 @@ export async function accessToken(interactive: boolean): Promise<string> {
     throw error
   }
   const value = typeof result === 'string' ? result : result.token
-  if (!value) throw new Error('Google Calendar authorization did not return a token.')
+  if (!value) throw new AuthorizationRequired('Google sign-in required.')
   return value
 }
 
-export async function authorizeCalendar(): Promise<string> {
-  if (typeof chrome === 'undefined' || !chrome.identity) {
-    throw new Error('Google Calendar is available in the installed extension.')
-  }
-  if (await webClientId()) await chrome.storage.session.remove(tokenKey)
-  return accessToken(true)
+let silentRequest: Promise<string> | undefined
+
+export function accessToken(interactive = false, chooseAccount = false): Promise<string> {
+  if (interactive) return getToken(true, chooseAccount)
+  silentRequest ??= getToken(false, false).catch((error) => {
+    // Browser identity APIs reject without an OAuth redirect when a UI is required.
+    if (/interaction|login_required|consent_required|not signed in|user.*(sign|consent|approve)|not granted|approval|revoked|invalid_grant/i.test(String(error))) {
+      throw new AuthorizationRequired('Google sign-in required.', { cause: error })
+    }
+    throw error
+  }).finally(() => { silentRequest = undefined })
+  return silentRequest
 }
 
 export async function invalidateAccessToken(value: string): Promise<void> {

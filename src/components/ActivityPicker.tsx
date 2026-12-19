@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties, type Ref } from 'react'
-import { activityKey, connectCalendar, eventColors, loadEventColors, type Activity, type CalendarColor } from '../calendar/calendar'
+import { useRef, useState, type CSSProperties, type Ref } from 'react'
+import { activityKey, type Activity, type CalendarColor } from '../calendar/calendar'
 import { goalHint, parseGoalHours } from '../goalHours'
 import type { useActivityTracker } from '../useActivityTracker'
+import { CalendarStatus } from './CalendarStatus'
 import './ActivityPicker.css'
 
 type Props = {
@@ -121,35 +122,14 @@ function AddActivity({ tracker, colors, disabled, onMessage, buttonRef }: AddPro
 }
 
 export function ActivityPicker({ tracker, lockedActivity, message, onMessage }: Props) {
-  const { calendarId, activities, selected, totals } = tracker
+  const { calendarId, activities, selected, totals, colors } = tracker
   const value = lockedActivity ?? selected
   const disabled = !!lockedActivity || !tracker.ready
-  const [colors, setColors] = useState<CalendarColor[]>(eventColors)
-  const [connecting, setConnecting] = useState(false)
   const deleteDialog = useRef<HTMLDialogElement>(null)
   const addButton = useRef<HTMLButtonElement>(null)
   const today = activities.map((activity) => ({
     ...activity, milliseconds: totals?.get(activityKey(activity.name))?.todayMs ?? 0,
   })).filter((item) => item.milliseconds > 0).sort((a, b) => b.milliseconds - a.milliseconds)
-
-  useEffect(() => {
-    if (!calendarId) return
-    let active = true
-    void loadEventColors().then((result) => { if (active) setColors(result) }).catch(() => undefined)
-    return () => { active = false }
-  }, [calendarId])
-
-  const connect = async () => {
-    setConnecting(true)
-    onMessage('')
-    try {
-      tracker.connect(await connectCalendar())
-    } catch {
-      onMessage('Calendar didn’t connect. Try again when you’re ready.')
-    } finally {
-      setConnecting(false)
-    }
-  }
 
   return (
     <section className="panel" aria-label="Activity and Google Calendar">
@@ -208,21 +188,12 @@ export function ActivityPicker({ tracker, lockedActivity, message, onMessage }: 
         </dialog>
       </div>
       {lockedActivity && <p className="panel-note">Stop and save to change activities.</p>}
-      <div className="panel-section activity-calendar">
-        <span>{calendarId ? 'Google Calendar connected' : 'Connect Google Calendar to log sessions.'}</span>
-        <button type="button" className={calendarId ? 'secondary' : undefined} onClick={() => void connect()} disabled={connecting}>
-          {connecting ? 'Connecting…' : calendarId ? 'Reconnect' : 'Connect Google Calendar'}
-        </button>
-      </div>
+      <CalendarStatus tracker={tracker} />
       {message && <p className="panel-note" role="status">{message}</p>}
       {tracker.error && <p className="panel-note" role="status">{tracker.error}</p>}
       {calendarId && (
         <div className="panel-section activity-panel__totals">
-          <div className="panel-heading">
-            <h2>Today’s activities</h2>
-            <button type="button" className="secondary" onClick={() => tracker.refresh(true)} disabled={tracker.loading}>Refresh</button>
-          </div>
-          {tracker.loading && <p role="status">Loading tracked hours…</p>}
+          <h2>Today’s activities</h2>
           {totals && today.length === 0 && <p>No activity to show today.</p>}
           <ul>{today.map((total) => (
             <li key={total.name}>

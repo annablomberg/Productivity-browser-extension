@@ -16,9 +16,17 @@ To block all of YouTube, turn on the separate **YouTube** switch directly below 
 
 On the timer page, choose **+ Add activity** to save a name, Calendar color and optional weekly goal in hours. Choose a saved activity from the dropdown before starting. Use **Google Calendar color** beside it to change the color. The activity stays locked while the timer is running or paused.
 
-The timer saves each focused session as one event on a separate **Activity Tracker** calendar. The event spans the first start to the last active moment and uses the selected color. If saving fails, the timer is kept so Stop can be retried.
+The timer saves each focused session as one event on a separate **Activity Tracker** calendar. The event spans the first start to the last active moment and uses the selected color. After the first connection, **Stop and save** stores your session locally and frees the timer immediately, even offline. Both pages include pending sessions in your totals. Each session keeps its original ID on retry so a lost response won’t cause a duplicate.
 
-The timer page shows today's focused time by activity. **Weekly tracker** shows the overall total and each activity's hours from local Monday through Sunday. Both exclude pauses, including across day and week boundaries. Edit a goal in hours (for example, 2.5) and press Enter or leave the field to save. Clear the field to remove the goal. Use Refresh to fetch the latest Calendar events.
+### Calendar sync
+
+The timer and weekly tracker share one connection. They show cached hours while syncing, after you reopen the extension and during temporary outages. The extension checks Calendar after a save, when the network returns, on returning to the window after 30 seconds and every five minutes while open. Temporary failures retry with increasing delays. The small refresh icon runs a check on demand.
+
+While the window is closed, pending uploads stay in local extension storage until you reopen it. Keep the extension installed and its data intact while sessions are pending. Once synchronized, Google Calendar is the source of truth. Only tracked sessions for the week and pending uploads are cached locally. Web access tokens stay in browser session storage.
+
+If Google requires sign-in, choose **Reconnect Google Calendar** on either page and use the account that owns the tracker. If the original calendar is inaccessible, queued sessions stay local until access is restored.
+
+The timer page shows today's focused time by activity. **Weekly tracker** shows the overall total and each activity's hours from local Monday through Sunday. Both exclude pauses, including across day and week boundaries. Edit a goal in hours (for example, 2.5) and press Enter or leave the field to save. Clear the field to remove the goal.
 
 The picker also includes activities logged this week with the old timer. To remove an activity and its goal, select it, reopen the activity dropdown and choose **Delete activity**. This hides its daily and weekly breakdowns while keeping Calendar events and overall weekly hours. Adding the same name again brings back its tracked time.
 

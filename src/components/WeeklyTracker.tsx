@@ -1,7 +1,8 @@
 import { useEffect, useId, useState } from 'react'
-import { activityKey, eventColors } from '../calendar/calendar'
+import { activityKey } from '../calendar/calendar'
 import { parseGoalHours, goalHint } from '../goalHours'
 import { useActivityTracker } from '../useActivityTracker'
+import { CalendarStatus } from './CalendarStatus'
 import { CatAnimation } from './CatAnimation'
 import { SevenSegmentTime } from './SevenSegmentTime'
 import './WeeklyTracker.css'
@@ -80,7 +81,7 @@ function WeeklyActivities({ tracker }: { tracker: ReturnType<typeof useActivityT
           <div className="panel-section weekly-activity" key={name}>
             <div className="weekly-activity__summary">
               <strong>
-                <span className="weekly-activity__swatch" style={{ backgroundColor: eventColors.find((color) => color.id === colorId)?.hex }} />
+                <span className="weekly-activity__swatch" style={{ backgroundColor: tracker.colors.find((color) => color.id === colorId)?.hex }} />
                 {name}
               </strong>
               <span>{workedMs === undefined ? '—' : `${formatHours(workedMs)} worked`}</span>
@@ -101,7 +102,7 @@ function WeeklyActivities({ tracker }: { tracker: ReturnType<typeof useActivityT
 
 export function WeeklyTracker() {
   const tracker = useActivityTracker()
-  const { calendarId, loading, totals } = tracker
+  const { totals } = tracker
   const workedMs = totals ? [...totals.values()].reduce((sum, item) => sum + item.weekMs, 0) : undefined
   const [goalHours, setGoalHours] = useState<number>()
   const [error, setError] = useState('')
@@ -139,14 +140,12 @@ export function WeeklyTracker() {
       <section className="panel" aria-label="Weekly tracker">
         <div className="panel-heading">
           <h2>This week · Mon–Sun</h2>
-          <button type="button" className="secondary" onClick={() => tracker.refresh(true)} disabled={!calendarId || loading}>Refresh</button>
         </div>
         <SevenSegmentTime value={formatHours(workedMs ?? 0)} label="Hours worked this week" />
         <span>hours : minutes worked</span>
         <GoalField hours={goalHours} onSave={saveGoal} />
         {percent !== null && <p>{percent}% of your weekly goal</p>}
-        {!calendarId && !loading && <p>Connect Google Calendar on the timer page to see your tracked hours.</p>}
-        {loading && <p role="status">Loading tracked hours…</p>}
+        <CalendarStatus tracker={tracker} />
         {(tracker.error || error) && <p className="panel-note" role="status">{tracker.error || error}</p>}
       </section>
       <WeeklyActivities tracker={tracker} />

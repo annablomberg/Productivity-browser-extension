@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { calendarSync } from '../calendar/sync'
 import { HashRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { BlockersPage } from '../pages/BlockersPage'
 import { TimerPage } from '../pages/TimerPage'
@@ -5,6 +7,8 @@ import { WeeklyPage } from '../pages/WeeklyPage'
 import { Header } from './Header'
 
 function PageLayout() {
+  useEffect(() => calendarSync.start(), [])
+
   return (
     <div className="app-shell">
       <Header />

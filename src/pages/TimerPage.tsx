@@ -20,7 +20,7 @@ export function TimerPage() {
         calendarId={tracker.calendarId}
         onSessionChange={setLockedActivity}
         onRunningChange={setIsRunning}
-        onSaved={() => tracker.refresh()}
+        onFinish={tracker.finish}
         onMessage={setMessage}
       />
       <ActivityPicker
