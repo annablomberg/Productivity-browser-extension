@@ -5,10 +5,14 @@
   --page-background: #ffdbe8;
   --panel-accent: #e89eb8;
   --panel-text: #272136;
-  --active-background: #92d175;
-  --focus-ring: 2px solid #365844;
+  --active-background: #a4e1bf;
+  --field-background: #ffeef4;
+  --control-border: #8c6074;
+  --muted-text: #614858;
+  --danger: #882044;
+  --focus-ring: 3px solid #254b42;
   --control-radius: 8px;
-  --control-height: 38px;
+  --control-height: 40px;
   --text-small: 0.85rem;
 
   font-family: system-ui, sans-serif;
@@ -69,7 +73,7 @@ body {
   padding: var(--panel-padding);
   border: 1px solid var(--panel-accent);
   border-radius: 16px;
-  background: radial-gradient(circle at center, var(--panel-accent), var(--page-background));
+  background: linear-gradient(150deg, #ffe5ee, #ffcddd);
   color: var(--panel-text);
   font-size: var(--text-small);
   line-height: 1.4;
@@ -90,31 +94,76 @@ body {
 
 button,
 .button {
-  display: inline-block;
+  --fill: #adedd0;
+  --hover: #93dfbc;
+  --pressed: #78cfa7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   max-width: 100%;
   min-height: var(--control-height);
-  padding: 10px 16px;
-  border: none;
+  padding: 8px 14px;
+  border: 1px solid #42785e;
   border-radius: var(--control-radius);
-  background: #9ff5c3;
-  color: black;
+  background: var(--fill);
+  color: #173c30;
   font: inherit;
+  font-weight: 600;
   line-height: 1.3;
   text-decoration: none;
   cursor: pointer;
 }
 
-button:enabled:hover,
-.button:hover {
-  background: var(--active-background);
+button.secondary {
+  --fill: var(--field-background);
+  --hover: #ffdae7;
+  --pressed: #f8c5d8;
+  color: #53374b;
+  border-color: var(--control-border);
 }
 
-button:disabled {
+button.danger {
+  --fill: #95244a;
+  --hover: #831e40;
+  --pressed: #6f1433;
+  color: #fff2f7;
+  border-color: #74173a;
+}
+
+button:enabled:hover,
+.button:hover {
+  background: var(--hover);
+}
+
+button:enabled:active,
+.button:active {
+  background: var(--pressed);
+  box-shadow: inset 0 2px 3px #37112726;
+}
+
+button:disabled,
+.field__control:disabled {
+  color: #665461;
+  background: #eed9e2;
+  border-color: #ae909f;
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 1;
 }
 
 :focus-visible {
   outline: var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  img.page-illustration {
+    display: none;
+  }
 }

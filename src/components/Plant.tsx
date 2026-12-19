@@ -20,7 +20,7 @@ export function Plant({ isRunning }: PlantProps) {
     svg.pauseAnimations()
     svg.setAttribute('aria-hidden', 'true')
 
-    if (previousRunning.current === null) {
+    if (previousRunning.current === null || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       svg.setCurrentTime(isRunning ? HEALTHY_TIME : DEAD_TIME)
       previousRunning.current = isRunning
       return

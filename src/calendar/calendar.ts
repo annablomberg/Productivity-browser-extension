@@ -2,7 +2,11 @@ import { accessToken, authorizeCalendar, invalidateAccessToken } from './googleA
 
 export type Activity = { name: string; colorId: string }
 export type CalendarColor = { id: string; name: string; hex: string }
-export type DailyTotal = { name: string; colorId: string; milliseconds: number }
+export type ActivityTotal = Activity & { weekMs: number; todayMs: number }
+
+export function activityKey(name: string) {
+  return name.trim().toLowerCase()
+}
 export type ActiveInterval = { start: number; end: number }
 
 export const eventColors: CalendarColor[] = [
@@ -233,28 +237,26 @@ function overlapMilliseconds(event: CalendarEvent, start: Date, end: Date): numb
   }, 0)
 }
 
-export async function weeklyTotal(calendarId: string, interactive = false): Promise<number> {
-  const start = new Date()
-  start.setHours(0, 0, 0, 0)
+export async function activityTotals(calendarId: string, interactive = false) {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const tomorrow = new Date(today)
+  tomorrow.setDate(today.getDate() + 1)
+  const start = new Date(today)
   start.setDate(start.getDate() - (start.getDay() + 6) % 7)
   const end = new Date(start)
   end.setDate(end.getDate() + 7)
-  const events = await sessionEvents(calendarId, start, end, interactive)
-  return events.reduce((total, event) => total + overlapMilliseconds(event, start, end), 0)
-}
 
-export async function todayTotals(calendarId: string, interactive = false): Promise<DailyTotal[]> {
-  const start = new Date()
-  start.setHours(0, 0, 0, 0)
-  const end = new Date(start)
-  end.setDate(end.getDate() + 1)
-  const totals = new Map<string, DailyTotal>()
+  const totals = new Map<string, ActivityTotal>()
   for (const event of await sessionEvents(calendarId, start, end, interactive)) {
-    const duration = overlapMilliseconds(event, start, end)
-    if (duration === 0) continue
-    const name = event.extendedProperties?.private?.activityType ?? event.summary ?? 'Activity'
-    const previous = totals.get(name)
-    totals.set(name, { name, colorId: event.colorId ?? previous?.colorId ?? '1', milliseconds: (previous?.milliseconds ?? 0) + duration })
+    const weekMs = overlapMilliseconds(event, start, end)
+    if (!weekMs) continue
+    const name = event.extendedProperties?.private?.activityType?.trim() || event.summary?.trim() || 'Activity'
+    const key = activityKey(name)
+    const total = totals.get(key) ?? { name, colorId: event.colorId ?? '1', weekMs: 0, todayMs: 0 }
+    total.weekMs += weekMs
+    total.todayMs += overlapMilliseconds(event, today, tomorrow)
+    totals.set(key, total)
   }
-  return [...totals.values()].sort((a, b) => b.milliseconds - a.milliseconds)
+  return totals
 }

@@ -1,7 +1,7 @@
 .time-display {
-  --led-color: #f07f91;
-  --led-border: #c84e74;
-  --led-glow: #f07f91;
+  --led-color: #b53a63;
+  --led-border: #a82e55;
+  --led-glow: #df759066;
   display: block;
   width: min(100%, 440px);
 }

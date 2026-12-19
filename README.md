@@ -14,9 +14,13 @@ To block all of YouTube, turn on the separate **YouTube** switch directly below 
 
 ## Google Calendar activity logging
 
-The timer saves each focused session as one event on a separate **Activity Tracker** calendar. The event spans the first start to the last active moment and uses the selected color. Its title shows the activity and focused time, such as **Studying subject 50 min **. If saving fails, the timer is kept so Stop can be retried.
+On the timer page, choose **+ Add activity** to save a name, Calendar color and optional weekly goal in hours. Choose a saved activity from the dropdown before starting. Use **Google Calendar color** beside it to change the color. The activity stays locked while the timer is running or paused.
 
-The timer page shows today's focused time by activity. The **Weekly tracker** shows focused time from local Monday through Sunday beneath the cat and saves your weekly hours goal in extension storage. Both totals exclude paused time, including across day and week boundaries. Use Refresh to fetch the latest Calendar events.
+The timer saves each focused session as one event on a separate **Activity Tracker** calendar. The event spans the first start to the last active moment and uses the selected color. If saving fails, the timer is kept so Stop can be retried.
+
+The timer page shows today's focused time by activity. **Weekly tracker** shows the overall total and each activity's hours from local Monday through Sunday. Both exclude pauses, including across day and week boundaries. Edit a goal in hours (for example, 2.5) and press Enter or leave the field to save. Clear the field to remove the goal. Use Refresh to fetch the latest Calendar events.
+
+The picker also includes activities logged this week with the old timer. To remove an activity and its goal, select it, reopen the activity dropdown and choose **Delete activity**. This hides its daily and weekly breakdowns while keeping Calendar events and overall weekly hours. Adding the same name again brings back its tracked time.
 
 ## Vite template notes
 

@@ -44,7 +44,7 @@
   width: 42px;
   height: 24px;
   border-radius: 999px;
-  background: #b9acb5;
+  background: #805d74;
   transition: background 150ms ease;
 }
 
@@ -55,12 +55,12 @@
   height: 18px;
   margin: 3px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--field-background);
   transition: transform 150ms ease;
 }
 
 .blocker__switch input:checked + .blocker__track {
-  background: #4c975c;
+  background: #317350;
 }
 
 .blocker__switch input:checked + .blocker__track::after {
@@ -83,5 +83,12 @@
 
 .blocker__message {
   flex-basis: 100%;
-  color: #87435a;
+  color: var(--muted-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blocker__track,
+  .blocker__track::after {
+    transition: none;
+  }
 }

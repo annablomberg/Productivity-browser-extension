@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
-import { savedCalendarId, weeklyTotal } from '../calendar/calendar'
+import { useEffect, useId, useState } from 'react'
+import { activityKey, eventColors } from '../calendar/calendar'
+import { parseGoalHours, goalHint } from '../goalHours'
+import { useActivityTracker } from '../useActivityTracker'
 import { CatAnimation } from './CatAnimation'
 import { SevenSegmentTime } from './SevenSegmentTime'
 import './WeeklyTracker.css'
@@ -18,79 +20,115 @@ function formatHours(milliseconds: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 }
 
+function goalPercent(workedMs?: number, goalHours?: number) {
+  if (workedMs === undefined || !goalHours) return null
+  return Math.floor((workedMs / (goalHours * 3_600_000)) * 100)
+}
+
+type GoalProps = {
+  activity?: string
+  hours?: number
+  onSave: (hours?: number) => void
+}
+
+function GoalField({ activity, hours, onSave }: GoalProps) {
+  const id = useId()
+  const [invalid, setInvalid] = useState(false)
+  return (
+    <div className="field">
+      <label htmlFor={id}>{activity ? 'Goal (hours)' : 'Weekly goal (hours)'}</label>
+      <input
+        id={id}
+        aria-describedby={invalid ? `${id}-hint` : undefined}
+        key={hours ?? 'empty'}
+        className="field__control"
+        aria-label={activity ? `Goal (hours) for ${activity}` : undefined}
+        aria-invalid={invalid}
+        inputMode="decimal"
+        defaultValue={hours ?? ''}
+        placeholder="Optional"
+        onChange={() => setInvalid(false)}
+        onBlur={(event) => {
+          const value = parseGoalHours(event.target.value)
+          setInvalid(value === null)
+          if (value === null) return
+          event.target.value = String(value ?? '')
+          if (value !== hours) onSave(value)
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') event.currentTarget.blur()
+        }}
+      />
+      {invalid && <span className="field__hint" id={`${id}-hint`} role="status">{goalHint}</span>}
+    </div>
+  )
+}
+
+function WeeklyActivities({ tracker }: { tracker: ReturnType<typeof useActivityTracker> }) {
+  const { activities, totals } = tracker
+  return (
+    <section className="panel" aria-labelledby="weekly-activities-title">
+      <div className="panel-heading">
+        <h2 id="weekly-activities-title">This week by activity</h2>
+      </div>
+      {tracker.ready && !tracker.loading && !activities.length && <p>Add an activity on the timer page to set its weekly goal.</p>}
+      {activities.map((activity) => {
+        const { name, colorId, goalHours } = activity
+        const workedMs = totals ? totals.get(activityKey(name))?.weekMs ?? 0 : undefined
+        const percent = goalPercent(workedMs, goalHours)
+        return (
+          <div className="panel-section weekly-activity" key={name}>
+            <div className="weekly-activity__summary">
+              <strong>
+                <span className="weekly-activity__swatch" style={{ backgroundColor: eventColors.find((color) => color.id === colorId)?.hex }} />
+                {name}
+              </strong>
+              <span>{workedMs === undefined ? '—' : `${formatHours(workedMs)} worked`}</span>
+              {percent !== null && (
+                <>
+                  <progress aria-label={`Weekly progress for ${name}`} max={100} value={Math.min(percent, 100)} />
+                  <span>{percent}% of goal</span>
+                </>
+              )}
+            </div>
+            <GoalField activity={name} hours={goalHours} onSave={(hours) => tracker.update({ ...activity, goalHours: hours })} />
+          </div>
+        )
+      })}
+    </section>
+  )
+}
+
 export function WeeklyTracker() {
-  const [calendarId, setCalendarId] = useState<string | null>(null)
-  const [goalHours, setGoalHours] = useState<number | null>(null)
-  const [goalError, setGoalError] = useState('')
-  const goalRef = useRef<HTMLDivElement>(null)
-  const [workedMs, setWorkedMs] = useState<number | null>(null)
-  const [loading, setLoading] = useState(true)
+  const tracker = useActivityTracker()
+  const { calendarId, loading, totals } = tracker
+  const workedMs = totals ? [...totals.values()].reduce((sum, item) => sum + item.weekMs, 0) : undefined
+  const [goalHours, setGoalHours] = useState<number>()
   const [error, setError] = useState('')
 
   useEffect(() => {
     let active = true
-    const load = async () => {
-      try {
-        const [id, stored] = await Promise.all([
-          savedCalendarId(),
-          typeof chrome === 'undefined' || !chrome.storage?.local
-            ? Promise.resolve({} as Record<string, unknown>)
-            : chrome.storage.local.get(goalKey),
-        ])
-        if (!active) return
-        setCalendarId(id)
-        const savedGoal = stored[goalKey]
-        if (typeof savedGoal === 'number' && Number.isFinite(savedGoal) && savedGoal > 0) {
-          setGoalHours(savedGoal)
-          if (goalRef.current && document.activeElement !== goalRef.current) goalRef.current.textContent = String(savedGoal)
-        }
-        if (id) {
-          const milliseconds = await weeklyTotal(id)
-          if (active) setWorkedMs(milliseconds)
-        }
-      } catch (cause) {
-        if (active) setError(`Could not load weekly time: ${cause instanceof Error ? cause.message : String(cause)}`)
-      } finally {
-        if (active) setLoading(false)
-      }
-    }
-    void load()
+    if (typeof chrome === 'undefined' || !chrome.storage?.local) return
+    chrome.storage.local.get(goalKey).then((stored) => {
+      const hours = stored[goalKey]
+      if (active && typeof hours === 'number' && Number.isFinite(hours) && hours > 0) setGoalHours(hours)
+    }).catch(() => { if (active) setError('Reopen the tracker to load your goal.') })
     return () => { active = false }
   }, [])
 
-  const refresh = async () => {
-    if (!calendarId) return
-    setLoading(true)
+  const saveGoal = (hours?: number) => {
+    setGoalHours(hours)
     setError('')
-    try {
-      setWorkedMs(await weeklyTotal(calendarId, true))
-    } catch (cause) {
-      setError(`Could not refresh weekly time: ${cause instanceof Error ? cause.message : String(cause)}`)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const saveGoal = () => {
-    const value = goalRef.current?.textContent?.trim() ?? ''
-    const normalized = value.replace(',', '.')
-    const hours = Number(normalized)
-    if (value !== '' && (!/^\d+(?:[.,]\d+)?$/.test(value) || !Number.isFinite(hours) || hours <= 0)) {
-      setGoalError('Enter a positive number of hours, such as 40 or 37.5.')
-      return
-    }
-    setGoalError('')
-    setGoalHours(value === '' ? null : hours)
-    if (goalRef.current) goalRef.current.textContent = value === '' ? '' : String(hours)
     if (typeof chrome !== 'undefined' && chrome.storage?.local) {
-      void chrome.storage.local.set({ [goalKey]: value === '' ? null : hours })
-        .catch((cause) => setError(`Could not save goal: ${cause instanceof Error ? cause.message : String(cause)}`))
+      void chrome.storage.local.set({ [goalKey]: hours ?? null })
+        .catch(() => {
+          setGoalHours(goalHours)
+          setError('Your goal wasn’t saved. Please try again.')
+        })
     }
   }
 
-  const percent = goalHours === null || workedMs === null
-    ? null
-    : Math.floor((workedMs / (goalHours * 3_600_000)) * 100)
+  const percent = goalPercent(workedMs, goalHours)
   let catState: 'stress' | 'walk' | 'dance' = 'walk'
   if (percent !== null && percent < 50) catState = 'stress'
   if (percent !== null && percent >= 100) catState = 'dance'
@@ -101,38 +139,17 @@ export function WeeklyTracker() {
       <section className="panel" aria-label="Weekly tracker">
         <div className="panel-heading">
           <h2>This week · Mon–Sun</h2>
-          <button type="button" onClick={() => void refresh()} disabled={!calendarId || loading}>Refresh</button>
+          <button type="button" className="secondary" onClick={() => tracker.refresh(true)} disabled={!calendarId || loading}>Refresh</button>
         </div>
         <SevenSegmentTime value={formatHours(workedMs ?? 0)} label="Hours worked this week" />
         <span>hours : minutes worked</span>
-        <div className="field">
-          <span id="weekly-goal-label">Weekly goal (hours)</span>
-          <div
-            ref={goalRef}
-            className="field__control weekly-tracker__goal-edit"
-            role="textbox"
-            aria-labelledby="weekly-goal-label"
-            aria-invalid={goalError !== ''}
-            aria-multiline="false"
-            contentEditable="plaintext-only"
-            suppressContentEditableWarning
-            spellCheck={false}
-            onInput={() => setGoalError('')}
-            onBlur={saveGoal}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                event.currentTarget.blur()
-              }
-            }}
-          />
-        </div>
-        {goalError && <p className="weekly-tracker__error" role="alert">{goalError}</p>}
+        <GoalField hours={goalHours} onSave={saveGoal} />
         {percent !== null && <p>{percent}% of your weekly goal</p>}
         {!calendarId && !loading && <p>Connect Google Calendar on the timer page to see your tracked hours.</p>}
         {loading && <p role="status">Loading tracked hours…</p>}
-        {error && <p className="weekly-tracker__error" role="alert">{error}</p>}
+        {(tracker.error || error) && <p className="panel-note" role="status">{tracker.error || error}</p>}
       </section>
+      <WeeklyActivities tracker={tracker} />
     </>
   )
 }

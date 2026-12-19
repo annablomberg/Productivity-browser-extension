@@ -17,7 +17,7 @@ const segmentShapes: Record<string, string> = {
 
 export function SevenSegmentTime({ value, label }: { value: string; label: string }) {
   return (
-    <output className="time-display" aria-label={`${label}: ${value}`}>
+    <output aria-live="off" className="time-display" aria-label={`${label}: ${value}`}>
       <span className="time-display__digits" aria-hidden="true">
         {[...value].map((character, index) =>
           character === ':' ? (

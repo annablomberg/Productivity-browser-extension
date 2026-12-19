@@ -20,13 +20,17 @@ export function CatAnimation({ state }: CatAnimationProps) {
     const svg = containerRef.current?.querySelector("svg");
     if (!svg) return;
 
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) svg.pauseAnimations();
+    else svg.unpauseAnimations();
+
     for (const id of Object.values(moods)) {
       const group = svg.querySelector<SVGGElement>(`#${id}`);
       if (!group) continue;
 
       group.querySelector(":scope > animate")?.remove();
 
-      group.style.transition = "opacity 200ms ease";
+      group.style.transition = reducedMotion ? "none" : "opacity 200ms ease";
       group.style.opacity = id === moods[state] ? "1" : "0";
     }
   }, [state]);

@@ -27,8 +27,12 @@
   text-decoration: none;
 }
 
-.site-nav a:hover,
+.site-nav a:hover {
+  background: #f7bfd4;
+}
+
 .site-nav a.active {
+  font-weight: 600;
   background: var(--active-background);
 }
 
@@ -59,8 +63,12 @@
 
 .field {
   display: grid;
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
   width: min(100%, 170px);
+  min-width: 0;
+  font-size: 0.81rem;
+  font-weight: 600;
   text-align: left;
 }
 
@@ -68,14 +76,133 @@
   min-width: 0;
   width: 100%;
   min-height: var(--control-height);
-  padding: 7px;
-  border: 1px solid #c6b6c0;
+  padding: 8px 10px;
+  border: 1px solid var(--control-border);
   border-radius: var(--control-radius);
-  background: white;
-  color: inherit;
-  font: inherit;
+  background: var(--field-background);
+  color: var(--panel-text);
+  font: 400 var(--text-small)/1.4 system-ui, sans-serif;
+}
+
+.field__control::placeholder {
+  color: var(--muted-text);
+  opacity: 1;
+}
+
+.field__control:enabled:hover {
+  border-color: #573148;
+}
+
+.field__control:focus {
+  border-color: #254b42;
 }
 
 .field__control[aria-invalid="true"] {
-  border-color: #8a253c;
+  border-color: var(--danger);
+}
+
+.field__hint,
+.panel-note {
+  font-size: 0.81rem;
+  font-weight: 500;
+  color: var(--muted-text);
+}
+
+.field__hint {
+  color: var(--danger);
+}
+
+select.field__control {
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+/* Retain native keyboard handling and the system menu on older browsers. */
+@supports (appearance: base-select) {
+  select.field__control,
+  select.field__control::picker(select) {
+    appearance: base-select;
+  }
+
+  select.field__control {
+    position: relative;
+    padding-block: 0;
+    padding-inline-end: 30px;
+    line-height: calc(var(--control-height) - 2px);
+    /* Keep long activity names clear of the arrow in the closed picker. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: hidden;
+  }
+
+  select.field__control::picker-icon {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    width: 8px;
+    height: 8px;
+    margin-top: -6px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  select.field__control:open::picker-icon {
+    transform: rotate(225deg);
+    margin-top: -2px;
+  }
+
+  select.field__control::picker(select) {
+    margin-block: 4px;
+    min-width: anchor-size(width);
+    max-width: min(320px, 90vw);
+    max-height: min(280px, 45vh);
+    overflow: auto;
+    border: 1px solid var(--control-border);
+    border-radius: 10px;
+    background: var(--field-background);
+    padding: 4px;
+    color: var(--panel-text);
+    box-shadow: 0 6px 18px #52213629;
+  }
+
+  .field__control option {
+    min-height: 38px;
+    line-height: 1.4;
+    gap: 8px;
+    padding: 7px 9px;
+    border-radius: 6px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  .field__control option:checked {
+    background: #c5f1da;
+    color: #173c30;
+    font-weight: 600;
+  }
+
+  .field__control option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+  }
+
+  .field__control option:hover {
+    background: #ffd5e4;
+  }
+
+  .field__control option:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .field__control hr {
+    border: 0;
+    border-top: 1px solid var(--panel-accent);
+    margin: 4px;
+  }
 }

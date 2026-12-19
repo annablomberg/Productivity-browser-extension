@@ -96,7 +96,7 @@ export function Stopwatch({ activity, calendarId, onSessionChange, onRunningChan
         setTimer(next)
         onSessionChange(next.activity)
       }
-    }).catch((error) => { if (active) onMessage(String(error)) }).finally(() => {
+    }).catch(() => { if (active) onMessage('Reopen the timer to restore your session.') }).finally(() => {
       if (active) setReady(true)
     })
     return () => {
@@ -124,13 +124,13 @@ export function Stopwatch({ activity, calendarId, onSessionChange, onRunningChan
 
   const start = async () => {
     if (!ready || busy || timer.startedAt !== null) return
-    if (!calendarId) { onMessage('Connect Google Calendar before starting a session.'); return }
+    if (!calendarId) return
     const selected = timer.activity ?? { name: activity.name.trim(), colorId: activity.colorId }
-    if (!selected.name) { onMessage('Enter an activity type before starting.'); return }
+    if (!selected.name) return
     onMessage('')
     try {
       await save({ ...timer, activity: selected, sessionId: timer.sessionId ?? crypto.randomUUID().replaceAll('-', ''), startedAt: Date.now() })
-    } catch (error) { onMessage(String(error)) }
+    } catch { onMessage('Try starting the timer again.') }
   }
 
   const pause = async () => {
@@ -145,7 +145,7 @@ export function Stopwatch({ activity, calendarId, onSessionChange, onRunningChan
           ? [...timer.intervals, { start: timer.startedAt, end: pausedAt }]
           : timer.intervals,
       })
-    } catch (error) { onMessage(String(error)) }
+    } catch { onMessage('The timer is still running. Try pausing again.') }
   }
 
   const stop = async () => {
@@ -153,7 +153,7 @@ export function Stopwatch({ activity, calendarId, onSessionChange, onRunningChan
     const endTime = Date.now()
     const durationMs = elapsedTime(timer, endTime)
     if (durationMs < 1000) {
-      await save(initialState).catch((error) => onMessage(String(error)))
+      await save(initialState).catch(() => onMessage('Try stopping the timer again.'))
       return
     }
     const selectedActivity = timer.activity ?? { name: activity.name.trim(), colorId: activity.colorId }
@@ -176,8 +176,8 @@ export function Stopwatch({ activity, calendarId, onSessionChange, onRunningChan
       await save(initialState)
       onSaved()
       onMessage(`Saved ${selectedActivity.name} to Google Calendar.`)
-    } catch (error) {
-      onMessage(`Could not save session: ${error instanceof Error ? error.message : String(error)}. Your stopped session is still available; press Stop to retry.`)
+    } catch {
+      onMessage('Session not saved. Choose Stop and save to retry.')
     } finally {
       setBusy(false)
     }
@@ -187,7 +187,7 @@ export function Stopwatch({ activity, calendarId, onSessionChange, onRunningChan
     <section className="panel" aria-label="Activity timer">
       <SevenSegmentTime value={formatTime(elapsedTime(timer, now))} label="Elapsed time" />
       <div className="control-row">
-        <button type="button" onClick={() => void start()} disabled={!ready || busy || timer.startedAt !== null}>Start</button>
+        <button type="button" onClick={() => void start()} disabled={!ready || busy || timer.startedAt !== null || !calendarId || !(timer.activity ?? activity).name}>Start</button>
         <button type="button" onClick={() => void pause()} disabled={!ready || busy || timer.startedAt === null}>Pause</button>
         <button type="button" onClick={() => void stop()} disabled={!ready || busy || elapsedTime(timer, now) === 0}>Stop and save</button>
       </div>
