@@ -1,7 +1,7 @@
 .time-display {
-  --led-color: #b53a63;
-  --led-border: #a82e55;
-  --led-glow: #df759066;
+  --led-color: #f07f91;
+  --led-border: #c84e74;
+  --led-glow: #f07f9166;
   display: block;
   width: min(100%, 440px);
 }
@@ -42,5 +42,6 @@
   opacity: 1;
   stroke: var(--led-border);
   stroke-width: 2px;
+  stroke-linejoin: round;
   filter: drop-shadow(0 0 2px var(--led-glow)) drop-shadow(0 0 10px var(--led-glow));
 }

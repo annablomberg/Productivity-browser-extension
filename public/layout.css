@@ -73,7 +73,7 @@ body {
   padding: var(--panel-padding);
   border: 1px solid var(--panel-accent);
   border-radius: 16px;
-  background: linear-gradient(150deg, #ffe5ee, #ffcddd);
+  background: radial-gradient(circle at center, var(--panel-accent), var(--page-background));
   color: var(--panel-text);
   font-size: var(--text-small);
   line-height: 1.4;
